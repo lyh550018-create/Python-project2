@@ -37,7 +37,7 @@
 % 中文排版设置
 % ----------------------------
 \setlength{\parindent}{2em}
-\linespread{1.2}
+\linespread{1.16}
 \setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
 \setlength{\intextsep}{10pt plus 2pt minus 2pt}
 \setlength{\floatsep}{10pt plus 2pt minus 2pt}
@@ -107,7 +107,7 @@
 
 这个项目不改模型，只画图：把课程已经拟合好的分类器画到特征平面上，看它在每个位置判什么类、概率多大；再画三维空间里的决策平面和概率分布。四个任务里，前两个用花瓣长 x3、花瓣宽 x4 两个特征比较逻辑回归和随机森林，后两个换萼片宽 x2、花瓣长 x3、花瓣宽 x4 三个特征，画 versicolor 与 virginica 的二元模型。拓展部分选了训练过程回放。
 
-课程给的 \texttt{main.py} 负责数据划分、标准化、训练和探针预测，绘图函数只拿算好的结果，不碰拟合。任务和函数的对应关系是：\texttt{plot\_regions} 与 \texttt{plot\_probabilities} 对应任务一（每个分类器各调一次，出四张图），\texttt{plot\_boundary\_3d} 对应任务二，\texttt{plot\_probability\_3d} 对应任务三，\texttt{draw\_frame} 是任务四的单帧绘制钩子。各函数的输入形状见表~\ref{tab:interface}。
+课程给的 \texttt{main.py} 负责数据划分、标准化、训练和探针预测，绘图函数只拿算好的结果，不碰拟合。\texttt{plot\_regions} 和 \texttt{plot\_probabilities} 是任务一（每个分类器各调一次），\texttt{plot\_boundary\_3d} 与 \texttt{plot\_probability\_3d} 是任务二、三，\texttt{draw\_frame} 是任务四的钩子，输入形状见表~\ref{tab:interface}。
 
 \begin{table}[H]
 \centering
@@ -135,6 +135,8 @@
 
 容易写错的一处是概率列的序号。三分类模型的 \texttt{classes\_} 是 [0,1,2]，概率第 k 列正好是第 k 个物种；二元模型的 \texttt{classes\_} 是 [1,2]，P(virginica) 在第二列。任务三的取列号和任务一不一样，取错整张图就反色。
 
+模型参数：逻辑回归 max\_iter=500；随机森林 100 棵树（random\_state=42）；二元模型 max\_iter=1000，用全部 100 朵非 setosa 花按原始厘米拟合，无留出验证。
+
 \subsection{各任务绘图方案}
 
 决策区域用 \texttt{contourf} 填充。region 里是 0/1/2 的类别号，直接画会在类号之间插值出渐变和假边界，所以显式写了分箱边界 $[-0.5,0.5,1.5,2.5]$，三个物种各给一个浅色，透明度 0.5；150 朵实测花按真实标签取同一套颜色，加黑边。坐标范围锁在探针网格的边界上，不锁的话 matplotlib 自动裁边，网格和坐标轴对不齐。
@@ -149,7 +151,7 @@ x_4 = -\frac{w_2x_2 + w_3x_3 + b}{w_4}.
 
 任务三采 $11\times15\times11 = 1815$ 个探针，一次 \texttt{predict\_proba} 取第二列 P(virginica)，按 0--1 固定色阶着色，配 colorbar；实测花画成空心黑圈，和探针区分开。
 
-任务四读 \texttt{data/learning\_states.npz} 和 \texttt{learning\_history.csv}。weights 是 (301,2,3)、biases 是 (301,3)，每个 epoch 一组。探针网格和任务一相同，先标准化再算 $ZW+b$，argmax 得每个位置的预测类别。抽了 0、5、20、60、150、300 六个 epoch 拼成组图，另把 301 个状态导成 GIF 动画。保存状态是现成的，全程没有重新训练。
+任务四读 \texttt{data/} 里的两个文件。learning\_states.npz 存 301 组 weights (301,2,3) 和 biases (301,3)；learning\_history.csv 是 301 轮准确率。输入是标准化后的花瓣长和花瓣宽，W 的两行对应这两个特征、三列对应三个物种。探针网格和任务一相同，先标准化再算 $ZW+b$，argmax 得每个位置的预测类别。抽了 0、5、20、60、150、300 六个 epoch 拼成组图，另把 301 个状态导成 GIF 动画。保存状态是现成的，全程没有重新训练。
 
 \section{可复现性}
 
@@ -188,7 +190,7 @@ Pillow & 12.2.0（GIF 导出用） \\
 
 4. 生成拓展输出：\texttt{python learning\_replay.py}，在 \texttt{outputs/} 目录生成学习回放的组图（PNG）与 301 帧动画（GIF）。
 
-数据随代码提供：Iris 由 scikit-learn 内置，不需要下载；\texttt{learning\_states.npz} 与 \texttt{learning\_history.csv} 在 \texttt{data/} 目录。随机性只有两处（训练/验证划分、随机森林），都由 random\_state=42 固定。实测控制台输出照录如下：
+数据随代码提供：Iris 内置，两个数据文件在 \texttt{data/} 目录；随机性只有训练/验证划分和随机森林两处，都由 random\_state=42 固定。实测控制台输出照录如下：
 
 {\footnotesize
 \begin{verbatim}
@@ -255,13 +257,13 @@ Unfinished plotting calls: 0
     \label{fig:probs}
 \end{figure}
 
-图~\ref{fig:probs} 里 setosa 面板左下角接近 1.0 的区域，形状和图~\ref{fig:regions} 左图的蓝色区域一致；versicolor 面板最亮的带在中间，virginica 面板和它互补。0.5 附近的浅色带位置正好是任务二平面切过去的地方。三块面板色标相同，可以直接比较同一位置哪个物种概率高。逻辑回归的概率是连续过渡的；仓库里随机森林的概率图是分块的颜色，那是叶节点类别频率平均的结果（4.1 节再说）。
+图~\ref{fig:probs} 里 setosa 面板左下角接近 1.0 的区域，形状和图~\ref{fig:regions} 左图的蓝色区域一致；versicolor 面板最亮的带在中间，virginica 面板和它互补。0.5 附近的浅色带位置正好是任务二平面切过去的地方。三块面板色标相同，可以直接比较同一位置哪个物种概率高。随机森林的概率图（仓库里附带）呈分块色块，原因 4.1 节再说。
 
 \subsection{三维决策平面}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.54\linewidth]{../outputs/boundary_3d.png}
+    \includegraphics[width=0.50\linewidth]{../outputs/boundary_3d.png}
     \caption{versicolor/virginica 二元模型的 0.5 决策平面与 100 朵观测花（轴：萼片宽 x2、花瓣长 x3、花瓣宽 x4，单位 cm）}
     \label{fig:plane}
 \end{figure}
@@ -274,7 +276,7 @@ Unfinished plotting calls: 0
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.54\linewidth]{../outputs/probability_3d.png}
+    \includegraphics[width=0.50\linewidth]{../outputs/probability_3d.png}
     \caption{1815 个三维探针按 P(virginica) 着色（固定 0--1 色阶），空心黑圈为实测花}
     \label{fig:prob3d}
 \end{figure}
@@ -285,7 +287,7 @@ Unfinished plotting calls: 0
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.94\linewidth]{../outputs/learning_replay.png}
+    \includegraphics[width=0.88\linewidth]{../outputs/learning_replay.png}
     \caption{301 组保存状态的学习回放：六个 epoch 的预测区域（标题含该轮验证准确率）与训练/验证准确率曲线}
     \label{fig:replay}
 \end{figure}
@@ -294,7 +296,7 @@ Unfinished plotting calls: 0
 
 \subsection{边界形状差异的成因}
 
-逻辑回归的决策函数是线性的，边界只能是直线；随机森林是轴对齐的阈值切分，边界是阶梯。图~\ref{fig:regions} 右图右下角有一块 setosa 色的孤岛（花瓣长大于 5、花瓣宽小于 0.65），那里没有训练样本，森林按最近叶节点的多数类猜的。区域图出了数据覆盖范围就没有证据，这块颜色是画法造成的，不是数据里的结构。概率也一样：逻辑回归输出光滑的 logistic 曲面，随机森林的 \texttt{predict\_proba} 是叶子频率的平均，本质是分块常数，100 棵树平均后才稍微平滑一点。
+逻辑回归的决策函数是线性的，边界只能是直线；随机森林是轴对齐的阈值切分，边界是阶梯。图~\ref{fig:regions} 右图右下角有一块 setosa 色的孤岛（花瓣长大于 5、花瓣宽小于 0.65），那里没有训练样本，森林按最近叶节点的多数类猜的。区域图出了数据覆盖范围就没有证据，这块颜色是画法造成的，不是数据里的结构。概率同理：逻辑回归是光滑的 logistic 曲面，随机森林的 \texttt{predict\_proba} 是叶子频率平均，本质是分块常数。
 
 \subsection{误差成因}
 
@@ -310,7 +312,7 @@ Unfinished plotting calls: 0
 
 \subsection{局限与改进方向}
 
-验证集只有 45 朵，一朵就是 2.2 个百分点，91.1\% 和 95.6\% 差两朵，说明不了谁一定更好，k 折交叉验证才靠得住。二维只用了两个特征；三维模型没有留出验证集，97\% 是训练集数字，不能当泛化性能看。探针网格 160$\times$120，边界最细画到约 0.04 cm $\times$ 0.02 cm。随机森林的概率没有校准，报告里展示的概率面板用的是逻辑回归。以后可以试：把任务二的平面和任务三的探针叠在一张图（讲义第 26 页的方案）、GIF 换成 mp4、用 plotly 做可旋转的视图、让回放连概率面板一起动。
+验证集只有 45 朵，一朵就是 2.2 个百分点，91.1\% 和 95.6\% 差两朵，说明不了谁一定更好，k 折交叉验证才靠得住。二维只用了两个特征；三维模型没有留出验证集，97\% 是训练集数字，不能当泛化性能看。探针网格 160$\times$120，边界最细画到约 0.04 cm $\times$ 0.02 cm。随机森林的概率没有校准，报告里展示的概率面板用的是逻辑回归。改进方向：平面与探针叠加成一张图（讲义第 26 页的方案）、GIF 换 mp4、plotly 交互视图、回放扩展到概率面板。
 
 \subsection{本人贡献}
 
