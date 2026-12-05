@@ -6,15 +6,19 @@
 
 流程：main.py 准备数据、拟合两个三分类器和一个二元分类器，在探针网格上预测，再把结果交给 tasks.py 画图；学习回放另走 learning_replay.py。
 
-仓库里的文件：
+目录树：
 
-- main.py：课程提供的流水线（划分、标准化、模型、探针预测），调用 tasks.py 并保存图片
-- tasks.py：本次作业的代码，四个绘图函数加一个回放钩子
-- learning_replay.py：任务四拓展，读保存的状态回放训练过程，输出组图和 GIF
-- data/：learning_states.npz（301 组 W、b）和 learning_history.csv（301 轮准确率）
-- outputs/：运行生成的图（六张任务图 + 回放组图和动画）
-- report/：实验报告 PDF 和 LaTeX 源
-- task-sources/：讲义 PDF，运行不需要
+```text
+Python-project2/
+├── main.py                # 课程提供的流水线（划分、标准化、模型、探针预测），调用 tasks.py 并保存图片
+├── tasks.py               # 本次作业的代码：四个绘图函数 + 一个回放钩子
+├── learning_replay.py     # 任务四拓展：读保存的状态回放训练过程，输出组图和 GIF
+├── requirements.txt       # 依赖清单
+├── data/                  # learning_states.npz（301 组 W、b）、learning_history.csv（301 轮准确率）
+├── outputs/               # 运行生成的图：六张任务图 + 回放组图和动画
+├── report/                # 实验报告 PDF 和 LaTeX 源
+└── task-sources/          # 讲义 PDF，运行不需要
+```
 
 tasks.py 里按函数分：
 
